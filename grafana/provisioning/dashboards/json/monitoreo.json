@@ -1,0 +1,148 @@
+{
+  "annotations": { "list": [] },
+  "editable": true,
+  "fiscalYearStartMonth": 0,
+  "graphTooltip": 0,
+  "links": [],
+  "liveNow": false,
+  "refresh": "10s",
+  "schemaVersion": 39,
+  "tags": ["industria40"],
+  "templating": { "list": [] },
+  "time": { "from": "now-30m", "to": "now" },
+  "timezone": "browser",
+  "title": "Monitoreo 3 Maquinas",
+  "uid": "monitoreo",
+  "version": 1,
+  "panels": [
+    {
+      "type": "row",
+      "title": "CINTA TRANSPORTADORA",
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 0 },
+      "id": 100,
+      "collapsed": false,
+      "panels": []
+    },
+    {
+      "type": "timeseries",
+      "title": "CINTA - Velocidad (RPM)",
+      "datasource": { "type": "influxdb", "uid": "pulso_influx" },
+      "gridPos": { "h": 8, "w": 8, "x": 0, "y": 1 },
+      "id": 1,
+      "fieldConfig": { "defaults": { "custom": { "drawStyle": "line", "lineWidth": 2 } }, "overrides": [] },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": { "type": "influxdb", "uid": "pulso_influx" },
+          "query": "from(bucket: \"industrial\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"motor_cinta\")\n  |> filter(fn: (r) => r._field == \"velocidad\")"
+        }
+      ]
+    },
+    {
+      "type": "timeseries",
+      "title": "CINTA - Corriente (A)",
+      "datasource": { "type": "influxdb", "uid": "pulso_influx" },
+      "gridPos": { "h": 8, "w": 8, "x": 8, "y": 1 },
+      "id": 2,
+      "fieldConfig": { "defaults": { "custom": { "drawStyle": "line", "lineWidth": 2 } }, "overrides": [] },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": { "type": "influxdb", "uid": "pulso_influx" },
+          "query": "from(bucket: \"industrial\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"motor_cinta\")\n  |> filter(fn: (r) => r._field == \"corriente\")"
+        }
+      ]
+    },
+    {
+      "type": "timeseries",
+      "title": "CINTA - Temperatura (C)",
+      "datasource": { "type": "influxdb", "uid": "pulso_influx" },
+      "gridPos": { "h": 8, "w": 8, "x": 16, "y": 1 },
+      "id": 3,
+      "fieldConfig": { "defaults": { "custom": { "drawStyle": "line", "lineWidth": 2 } }, "overrides": [] },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": { "type": "influxdb", "uid": "pulso_influx" },
+          "query": "from(bucket: \"industrial\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"motor_cinta\")\n  |> filter(fn: (r) => r._field == \"temperatura\")"
+        }
+      ]
+    },
+    {
+      "type": "row",
+      "title": "HORNO",
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 9 },
+      "id": 101,
+      "collapsed": false,
+      "panels": []
+    },
+    {
+      "type": "timeseries",
+      "title": "HORNO - Temperatura (C)",
+      "datasource": { "type": "influxdb", "uid": "pulso_influx" },
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 10 },
+      "id": 4,
+      "fieldConfig": { "defaults": { "custom": { "drawStyle": "line", "lineWidth": 2 } }, "overrides": [] },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": { "type": "influxdb", "uid": "pulso_influx" },
+          "query": "from(bucket: \"industrial\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"motor_horno\")\n  |> filter(fn: (r) => r._field == \"temperatura\")"
+        }
+      ]
+    },
+    {
+      "type": "timeseries",
+      "title": "HORNO - Eficiencia (%)",
+      "datasource": { "type": "influxdb", "uid": "pulso_influx" },
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 10 },
+      "id": 5,
+      "fieldConfig": { "defaults": { "custom": { "drawStyle": "line", "lineWidth": 2 } }, "overrides": [] },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": { "type": "influxdb", "uid": "pulso_influx" },
+          "query": "from(bucket: \"industrial\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"motor_horno\")\n  |> filter(fn: (r) => r._field == \"eficiencia\")"
+        }
+      ]
+    },
+    {
+      "type": "row",
+      "title": "COMPRESOR",
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 18 },
+      "id": 102,
+      "collapsed": false,
+      "panels": []
+    },
+    {
+      "type": "timeseries",
+      "title": "COMPRESOR - Presion (bar)",
+      "datasource": { "type": "influxdb", "uid": "pulso_influx" },
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 19 },
+      "id": 6,
+      "fieldConfig": { "defaults": { "custom": { "drawStyle": "line", "lineWidth": 2 } }, "overrides": [] },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": { "type": "influxdb", "uid": "pulso_influx" },
+          "query": "from(bucket: \"industrial\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"motor_compresor\")\n  |> filter(fn: (r) => r._field == \"presion\")"
+        }
+      ]
+    },
+    {
+      "type": "timeseries",
+      "title": "COMPRESOR - Caudal",
+      "datasource": { "type": "influxdb", "uid": "pulso_influx" },
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 19 },
+      "id": 7,
+      "fieldConfig": { "defaults": { "custom": { "drawStyle": "line", "lineWidth": 2 } }, "overrides": [] },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": { "type": "influxdb", "uid": "pulso_influx" },
+          "query": "from(bucket: \"industrial\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"motor_compresor\")\n  |> filter(fn: (r) => r._field == \"caudal\")"
+        }
+      ]
+    }
+  ]
+}

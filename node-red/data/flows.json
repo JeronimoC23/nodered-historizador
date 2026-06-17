@@ -1,0 +1,884 @@
+[
+    {
+        "id": "a995b6ddc9f8e3a0",
+        "type": "tab",
+        "label": "HORNO",
+        "disabled": false,
+        "info": "",
+        "env": []
+    },
+    {
+        "id": "00042c3880c69cc3",
+        "type": "tab",
+        "label": "COMPRESOR",
+        "disabled": false,
+        "info": "",
+        "env": []
+    },
+    {
+        "id": "603db352ae1398c8",
+        "type": "tab",
+        "label": "CINTA",
+        "disabled": false,
+        "info": "",
+        "env": []
+    },
+    {
+        "id": "d073c177d22e2d02",
+        "type": "tab",
+        "label": "ALERTAS",
+        "disabled": false,
+        "info": "Notificaciones a celular por Telegram.\n\nCONFIGURAR: reemplazar el valor de la variable de entorno TELEGRAM_CHAT_ID (abajo) por tu chat id de Telegram.\nEl token del bot se carga en el nodo de configuracion 'telegram bot'.",
+        "env": [
+            {
+                "name": "TELEGRAM_CHAT_ID",
+                "value": "REEMPLAZA_CON_TU_CHAT_ID",
+                "type": "str"
+            }
+        ]
+    },
+    {
+        "id": "75dd0cba387cd284",
+        "type": "tab",
+        "label": "CONFIGURACION GENERAL",
+        "disabled": false,
+        "info": "",
+        "env": []
+    },
+    {
+        "id": "4f8b596f81dea416",
+        "type": "influxdb",
+        "hostname": "127.0.0.1",
+        "port": 8086,
+        "protocol": "http",
+        "database": "database",
+        "name": "InfluxDB_Local_v2",
+        "usetls": false,
+        "tls": "",
+        "influxdbVersion": "2.0",
+        "url": "http://influxdb:8086",
+        "timeout": 10,
+        "rejectUnauthorized": true
+    },
+    {
+        "id": "c98f9c12ce56ec6d",
+        "type": "inject",
+        "z": "a995b6ddc9f8e3a0",
+        "name": "",
+        "props": [
+            {
+                "p": "payload"
+            },
+            {
+                "p": "topic",
+                "vt": "str"
+            }
+        ],
+        "repeat": "180",
+        "crontab": "",
+        "once": false,
+        "onceDelay": 0.1,
+        "topic": "",
+        "payload": "",
+        "payloadType": "date",
+        "x": 180,
+        "y": 200,
+        "wires": [
+            [
+                "1c5e8fbe9921d69e"
+            ]
+        ]
+    },
+    {
+        "id": "1c5e8fbe9921d69e",
+        "type": "function",
+        "z": "a995b6ddc9f8e3a0",
+        "name": "HORNO",
+        "func": "/// 1. SIMULACIÓN DE 5 VARIABLES (Con Encendido - 90% de probabilidad)\nlet encendido = Math.random() < 0.9; \nlet temp = 25, presion = 1.0, oxigeno = 0, gas = 0, eficiencia = 0;\n\nif (encendido) {\n    temp = 180 + (Math.random() * 6);       // Rango de trabajo normal/crítico\n    presion = 1.2 + (Math.random() * 0.2);\n    oxigeno = 21 + (Math.random() * 2);\n    gas = 15 + (Math.random() * 2);\n    eficiencia = 95 + (Math.random() * 5);\n}\n\nvar equipo = \"HORNO\";\nvar id_equipo = \"HORNO_01\";\n\n// 2. SALIDA 1 (Superior): Objeto continuo para InfluxDB local\nvar msgDatos = {\n    measurement: \"motor_horno\",\n    payload: {\n        equipo: equipo,\n        id_equipo: id_equipo,\n        encendido: encendido,\n        temperatura: parseFloat(temp.toFixed(2)),\n        presion: parseFloat(presion.toFixed(2)),\n        oxigeno: parseFloat(oxigeno.toFixed(2)),\n        gas: parseFloat(gas.toFixed(2)),\n        eficiencia: parseFloat(eficiencia.toFixed(2))\n    }\n};\n\n// 3. SALIDA 2 (Inferior): String de Alerta (Solo si pasa el límite crítico)\nvar msgAlerta = null;\nvar limiteMaximoTemp = 184.0;\n\nif (encendido && temp > limiteMaximoTemp) {\n    msgAlerta = {\n        topic: \"ALERTA: \" + equipo,\n        payload: \"ALERTA: Temperatura crítica en \" + equipo + \" (\" + id_equipo + \"). Temperatura actual: \" + temp.toFixed(1) + \" °C (Máx: \" + limiteMaximoTemp + \" °C)\"\n    };\n}\n\nreturn [msgDatos, msgAlerta];",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 450,
+        "y": 200,
+        "wires": [
+            [
+                "c21ca25ce6103495",
+                "178dcd0ec0b001bb",
+                "ad4e2cd5eb0b0647"
+            ]
+        ]
+    },
+    {
+        "id": "c21ca25ce6103495",
+        "type": "debug",
+        "z": "a995b6ddc9f8e3a0",
+        "name": "debug 6",
+        "active": true,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "payload",
+        "targetType": "msg",
+        "statusVal": "",
+        "statusType": "auto",
+        "x": 640,
+        "y": 140,
+        "wires": []
+    },
+    {
+        "id": "178dcd0ec0b001bb",
+        "type": "influxdb out",
+        "z": "a995b6ddc9f8e3a0",
+        "influxdb": "4f8b596f81dea416",
+        "name": "HORNO influx",
+        "measurement": "msg.measurement",
+        "precision": "",
+        "retentionPolicy": "",
+        "database": "database",
+        "precisionV18FluxV20": "ns",
+        "retentionPolicyV18Flux": "",
+        "org": "pulso",
+        "bucket": "industrial",
+        "x": 650,
+        "y": 80,
+        "wires": []
+    },
+    {
+        "id": "ad4e2cd5eb0b0647",
+        "type": "link out",
+        "z": "a995b6ddc9f8e3a0",
+        "name": "link out 2",
+        "mode": "link",
+        "links": [
+            "effd8b7196f9c26c",
+            "fe16e537afb7c43f"
+        ],
+        "x": 675,
+        "y": 200,
+        "wires": []
+    },
+    {
+        "id": "bbfec9e7501168ba",
+        "type": "inject",
+        "z": "00042c3880c69cc3",
+        "name": "",
+        "props": [
+            {
+                "p": "payload"
+            },
+            {
+                "p": "topic",
+                "vt": "str"
+            }
+        ],
+        "repeat": "180",
+        "crontab": "",
+        "once": false,
+        "onceDelay": 0.1,
+        "topic": "",
+        "payload": "",
+        "payloadType": "date",
+        "x": 160,
+        "y": 180,
+        "wires": [
+            [
+                "7e9661f3942590e8"
+            ]
+        ]
+    },
+    {
+        "id": "7e9661f3942590e8",
+        "type": "function",
+        "z": "00042c3880c69cc3",
+        "name": "COMPRESOR",
+        "func": "/// 1. SIMULACIÓN DE 5 VARIABLES (Con Encendido - 85% de probabilidad)\nlet encendido = Math.random() < 0.85;\nlet temp = 25, presion = 0, caudal = 0, corriente = 0;\n\nif (encendido) {\n    temp = 70 + (Math.random() * 20);   \n    presion = 6.5 + (Math.random() * 1.5);     \n    caudal = 120 + (Math.random() * 15);       \n    corriente = 45 + (Math.random() * 5);      \n}\n\nvar equipo = \"COMPRESOR\"; \nvar id_equipo = \"COMPRESOR_01\"; \n\n// 2. SALIDA 1 (Superior): Objeto continuo para InfluxDB local\nvar msgDatos = {\n    measurement: \"motor_compresor\",\n    payload: {\n        equipo: equipo,\n        id_equipo: id_equipo,\n        encendido: encendido,\n        temperatura: parseFloat(temp.toFixed(2)),\n        presion: parseFloat(presion.toFixed(2)),\n        caudal: parseFloat(caudal.toFixed(2)),\n        corriente: parseFloat(corriente.toFixed(2)),\n        vibracion: parseFloat((encendido ? (2 + Math.random() * 3) : 0).toFixed(2))\n    }\n};\n\n// 3. SALIDA 2 (Inferior): String de Alerta (Solo por temperatura crítica)\nvar msgAlerta = null; \nvar limiteMaximoTemp = 85.0; \n\nif (encendido && temp > limiteMaximoTemp) {\n    msgAlerta = {\n        topic: \"ALERTA: \" + equipo,\n        payload: \"ALERTA: Temperatura crítica en \" + equipo + \" (\" + id_equipo + \").\\n\" +\n                  \"Temperatura actual: \" + temp.toFixed(1) + \" °C (Máx: \" + limiteMaximoTemp + \" °C).\\n\" +\n                  \"Estado mecánico -> Presión: \" + presion.toFixed(1) + \" bar | Corriente: \" + corriente.toFixed(1) + \" A.\"\n    };\n}\n\nreturn [msgDatos, msgAlerta];",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 490,
+        "y": 200,
+        "wires": [
+            [
+                "979d3f1584f03e1f",
+                "294742ed5066bd6e",
+                "e9b28831fd8968b6"
+            ]
+        ]
+    },
+    {
+        "id": "979d3f1584f03e1f",
+        "type": "debug",
+        "z": "00042c3880c69cc3",
+        "name": "debug 7",
+        "active": true,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "true",
+        "targetType": "full",
+        "statusVal": "",
+        "statusType": "auto",
+        "x": 700,
+        "y": 300,
+        "wires": []
+    },
+    {
+        "id": "294742ed5066bd6e",
+        "type": "influxdb out",
+        "z": "00042c3880c69cc3",
+        "influxdb": "4f8b596f81dea416",
+        "name": "COMPRESOR influx",
+        "measurement": "motor_compresor",
+        "precision": "",
+        "retentionPolicy": "",
+        "database": "database",
+        "precisionV18FluxV20": "ns",
+        "retentionPolicyV18Flux": "",
+        "org": "pulso",
+        "bucket": "industrial",
+        "x": 670,
+        "y": 80,
+        "wires": []
+    },
+    {
+        "id": "e9b28831fd8968b6",
+        "type": "link out",
+        "z": "00042c3880c69cc3",
+        "name": "link out 1",
+        "mode": "link",
+        "links": [
+            "effd8b7196f9c26c",
+            "fe16e537afb7c43f"
+        ],
+        "x": 865,
+        "y": 200,
+        "wires": []
+    },
+    {
+        "id": "49e83a1c22e8a2b7",
+        "type": "inject",
+        "z": "603db352ae1398c8",
+        "name": "inyect CINTA",
+        "props": [
+            {
+                "p": "payload"
+            },
+            {
+                "p": "topic",
+                "vt": "str"
+            }
+        ],
+        "repeat": "180",
+        "crontab": "",
+        "once": false,
+        "onceDelay": 0.1,
+        "topic": "",
+        "payload": "",
+        "payloadType": "date",
+        "x": 110,
+        "y": 120,
+        "wires": [
+            [
+                "8d754a681c42bd50"
+            ]
+        ]
+    },
+    {
+        "id": "8d754a681c42bd50",
+        "type": "function",
+        "z": "603db352ae1398c8",
+        "name": "function CINTA",
+        "func": "// 1. SIMULACIÓN DE 5 VARIABLES (Con Encendido - 80% de probabilidad)\nlet encendido = Math.random() < 0.8; \nlet rpm = 0, amp = 0, temp = 25, carga = 0; \n\nif (encendido) {\n    rpm = 1400 + (Math.random() * 100);\n    amp = 10 + (Math.random() * 5);\n    temp = 50 + (Math.random() * 30);\n    carga = 15 + (Math.random() * 10); // Peso transportado en t/h\n}\n\nvar equipo = \"CINTA_TRANSPORTADORA\";\nvar id_equipo = \"CINTA_01\";\n\n// 2. LOGICA DE CONTROL DE ALERTAS\nlet alertas = [];\nif (encendido) {\n    if (rpm > 1480) alertas.push(\"VELOCIDAD ALTA\");\n    if (temp > 75)   alertas.push(\"SOBRECALENTAMIENTO\");\n    if (amp > 14)    alertas.push(\"CONSUMO EXCESIVO\");\n}\nlet estadoActual = alertas.length > 0 ? alertas.join(\", \") : (encendido ? \"Normal\" : \"Apagado\");\n\n// 3. SALIDA 1 (Superior): Objeto continuo para InfluxDB local\nvar msgDatos = {\n    measurement: \"motor_cinta\",\n    payload: {\n        equipo: equipo,\n        id_equipo: id_equipo,\n        encendido: encendido,\n        velocidad: parseFloat(rpm.toFixed(2)),\n        corriente: parseFloat(amp.toFixed(2)),\n        temperatura: parseFloat(temp.toFixed(2)),\n        peso_carga: parseFloat(carga.toFixed(2)),\n        unidades_transportadas: encendido ? Math.round((carga * rpm) / 800 * (0.85 + Math.random() * 0.3)) : 0,\n        estado: estadoActual\n    }\n};\n\n// 4. SALIDA 2 (Inferior): String de Alerta (Solo si hay fallas acumuladas)\nvar msgAlerta = null; \nif (alertas.length > 0) {\n    msgAlerta = {\n        topic: \"ALERTA: \" + equipo,\n        payload: \"ALERTA de anomalía en \" + equipo + \" (\" + id_equipo + \"). Estado: [\" + estadoActual + \"]\\n\" +\n                  \"Valores actuales -> Vel: \" + rpm.toFixed(1) + \" RPM | Corriente: \" + amp.toFixed(1) + \" A | Temp: \" + temp.toFixed(1) + \" °C\"\n    };\n}\n\nreturn [msgDatos, msgAlerta];",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 390,
+        "y": 120,
+        "wires": [
+            [
+                "dee60128bb84c7cf",
+                "ab6697b8d0a9f6fe",
+                "bdee0c332db3dee9"
+            ]
+        ]
+    },
+    {
+        "id": "dee60128bb84c7cf",
+        "type": "debug",
+        "z": "603db352ae1398c8",
+        "name": "debug 8",
+        "active": true,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "payload",
+        "targetType": "msg",
+        "statusVal": "",
+        "statusType": "auto",
+        "x": 640,
+        "y": 300,
+        "wires": []
+    },
+    {
+        "id": "ab6697b8d0a9f6fe",
+        "type": "influxdb out",
+        "z": "603db352ae1398c8",
+        "influxdb": "4f8b596f81dea416",
+        "name": "CINTA influx db",
+        "measurement": "",
+        "precision": "",
+        "retentionPolicy": "",
+        "database": "database",
+        "precisionV18FluxV20": "ns",
+        "retentionPolicyV18Flux": "",
+        "org": "pulso",
+        "bucket": "industrial",
+        "x": 640,
+        "y": 60,
+        "wires": []
+    },
+    {
+        "id": "bdee0c332db3dee9",
+        "type": "link out",
+        "z": "603db352ae1398c8",
+        "name": "link out 3",
+        "mode": "link",
+        "links": [
+            "effd8b7196f9c26c",
+            "fe16e537afb7c43f"
+        ],
+        "x": 855,
+        "y": 140,
+        "wires": []
+    },
+    {
+        "id": "4ff4b21cf87614f8",
+        "type": "switch",
+        "z": "d073c177d22e2d02",
+        "name": "",
+        "property": "payload",
+        "propertyType": "msg",
+        "rules": [
+            {
+                "t": "eq",
+                "v": "",
+                "vt": "str"
+            }
+        ],
+        "checkall": "true",
+        "repair": false,
+        "outputs": 1,
+        "x": 630,
+        "y": 160,
+        "wires": [
+            [
+                "8234dce972711692"
+            ]
+        ]
+    },
+    {
+        "id": "e5bf2909d450c103",
+        "type": "influxdb out",
+        "z": "d073c177d22e2d02",
+        "influxdb": "4f8b596f81dea416",
+        "name": "",
+        "measurement": "alertas",
+        "precision": "",
+        "retentionPolicy": "",
+        "database": "database",
+        "precisionV18FluxV20": "ms",
+        "retentionPolicyV18Flux": "",
+        "org": "pulso",
+        "bucket": "industrial",
+        "x": 1230,
+        "y": 200,
+        "wires": []
+    },
+    {
+        "id": "effd8b7196f9c26c",
+        "type": "link in",
+        "z": "d073c177d22e2d02",
+        "name": "link in 2",
+        "links": [
+            "ad4e2cd5eb0b0647",
+            "e9b28831fd8968b6",
+            "bdee0c332db3dee9"
+        ],
+        "x": 185,
+        "y": 180,
+        "wires": [
+            [
+                "469a5435e3d79bd8",
+                "a1b2c3d4e5f60333"
+            ]
+        ]
+    },
+    {
+        "id": "0f4567eee7c6488a",
+        "type": "inject",
+        "z": "d073c177d22e2d02",
+        "name": "",
+        "props": [
+            {
+                "p": "payload"
+            },
+            {
+                "p": "topic",
+                "vt": "str"
+            }
+        ],
+        "repeat": "",
+        "crontab": "",
+        "once": false,
+        "onceDelay": 0.1,
+        "topic": "",
+        "payload": "",
+        "payloadType": "date",
+        "x": 710,
+        "y": 380,
+        "wires": [
+            [
+                "8234dce972711692"
+            ]
+        ]
+    },
+    {
+        "id": "8234dce972711692",
+        "type": "change",
+        "z": "d073c177d22e2d02",
+        "name": "",
+        "rules": [
+            {
+                "t": "set",
+                "p": "payload",
+                "pt": "msg",
+                "to": "payload[0].temperatura",
+                "tot": "msg"
+            }
+        ],
+        "action": "",
+        "property": "",
+        "from": "",
+        "to": "",
+        "reg": false,
+        "x": 920,
+        "y": 120,
+        "wires": [
+            [
+                "e5bf2909d450c103",
+                "d99eaef2e08e98d3"
+            ]
+        ]
+    },
+    {
+        "id": "ab99f9383c8cf046",
+        "type": "e-mail",
+        "z": "d073c177d22e2d02",
+        "d": true,
+        "server": "smtp.gmail.com",
+        "port": "465",
+        "authtype": "BASIC",
+        "saslformat": true,
+        "token": "oauth2Response.access_token",
+        "secure": true,
+        "tls": true,
+        "name": "you@example.com",
+        "dname": "",
+        "x": 1540,
+        "y": 80,
+        "wires": []
+    },
+    {
+        "id": "43aa42399ca9cd68",
+        "type": "debug",
+        "z": "d073c177d22e2d02",
+        "name": "debug 10",
+        "active": true,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "payload",
+        "targetType": "msg",
+        "statusVal": "",
+        "statusType": "auto",
+        "x": 700,
+        "y": 280,
+        "wires": []
+    },
+    {
+        "id": "d99eaef2e08e98d3",
+        "type": "delay",
+        "z": "d073c177d22e2d02",
+        "name": "",
+        "pauseType": "rate",
+        "timeout": "19",
+        "timeoutUnits": "minutes",
+        "rate": "1",
+        "nbRateUnits": "15",
+        "rateUnits": "minute",
+        "randomFirst": "1",
+        "randomLast": "5",
+        "randomUnits": "seconds",
+        "drop": false,
+        "allowrate": false,
+        "outputs": 1,
+        "x": 1150,
+        "y": 80,
+        "wires": [
+            [
+                "c74fca05fb5997a4"
+            ]
+        ]
+    },
+    {
+        "id": "c74fca05fb5997a4",
+        "type": "switch",
+        "z": "d073c177d22e2d02",
+        "d": true,
+        "name": "",
+        "property": "payload",
+        "propertyType": "msg",
+        "rules": [
+            {
+                "t": "eq",
+                "v": "",
+                "vt": "str"
+            }
+        ],
+        "checkall": "true",
+        "repair": false,
+        "outputs": 1,
+        "x": 1330,
+        "y": 80,
+        "wires": [
+            [
+                "ab99f9383c8cf046"
+            ]
+        ]
+    },
+    {
+        "id": "469a5435e3d79bd8",
+        "type": "influxdb in",
+        "z": "d073c177d22e2d02",
+        "influxdb": "4f8b596f81dea416",
+        "name": "",
+        "query": "from(bucket: \"industrial\")\n  |> range(start: -5m)\n  |> filter(fn: (r) => r._measurement == \"motor_horno\")\n  |> last()",
+        "rawOutput": false,
+        "precision": "",
+        "retentionPolicy": "",
+        "org": "pulso",
+        "x": 430,
+        "y": 180,
+        "wires": [
+            [
+                "4ff4b21cf87614f8",
+                "43aa42399ca9cd68"
+            ]
+        ]
+    },
+    {
+        "id": "5e7c4e7bd5c7277a",
+        "type": "debug",
+        "z": "75dd0cba387cd284",
+        "name": "debug 9",
+        "active": true,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "payload",
+        "targetType": "msg",
+        "statusVal": "",
+        "statusType": "auto",
+        "x": 500,
+        "y": 240,
+        "wires": []
+    },
+    {
+        "id": "161027f6d3c32fc6",
+        "type": "e-mail",
+        "z": "75dd0cba387cd284",
+        "d": true,
+        "server": "smtp.gmail.com",
+        "port": "465",
+        "authtype": "BASIC",
+        "saslformat": true,
+        "token": "oauth2Response.access_token",
+        "secure": true,
+        "tls": true,
+        "name": "you@example.com",
+        "dname": "",
+        "x": 580,
+        "y": 320,
+        "wires": []
+    },
+    {
+        "id": "fe16e537afb7c43f",
+        "type": "link in",
+        "z": "75dd0cba387cd284",
+        "name": "receptor_coreo",
+        "links": [
+            "ad4e2cd5eb0b0647",
+            "e9b28831fd8968b6",
+            "bdee0c332db3dee9"
+        ],
+        "x": 195,
+        "y": 300,
+        "wires": [
+            [
+                "5e7c4e7bd5c7277a",
+                "576b0062fd206f10"
+            ]
+        ]
+    },
+    {
+        "id": "576b0062fd206f10",
+        "type": "switch",
+        "z": "75dd0cba387cd284",
+        "name": "",
+        "property": "payload",
+        "propertyType": "msg",
+        "rules": [
+            {
+                "t": "istype",
+                "v": "string",
+                "vt": "string"
+            }
+        ],
+        "checkall": "true",
+        "repair": false,
+        "outputs": 1,
+        "x": 370,
+        "y": 320,
+        "wires": [
+            [
+                "161027f6d3c32fc6"
+            ]
+        ]
+    },
+    {
+        "id": "a1b2c3d4e5f60111",
+        "type": "telegram bot",
+        "botname": "pulso_bot",
+        "usernames": "",
+        "chatids": "",
+        "baseapiurl": "",
+        "updatemode": "polling",
+        "pollinterval": "300",
+        "usesocks": false,
+        "sockshost": "",
+        "socksport": "6667",
+        "socksusername": "anonymous",
+        "sockspassword": "",
+        "bothost": "",
+        "botpath": "",
+        "localbotport": "8443",
+        "publicbotport": "8443",
+        "privatekey": "",
+        "certificate": "",
+        "useselfsignedcertificate": false,
+        "sslterminated": false,
+        "verboselogging": false
+    },
+    {
+        "id": "a1b2c3d4e5f600cc",
+        "type": "comment",
+        "z": "d073c177d22e2d02",
+        "name": "NOTIFICACIONES TELEGRAM (reporte + alertas al celular)",
+        "info": "1) Crear bot con @BotFather y pegar el token en el nodo de config 'telegram bot'.\n2) Obtener tu chat id (@userinfobot) y ponerlo en la variable TELEGRAM_CHAT_ID de la pestaña.\n3) Botones de demo:\n   - 'Forzar dato fuera de umbral' -> dispara una ALERTA.\n   - 'Enviar informe AHORA' -> envia el informe de 24h.\n   El informe automatico sale todos los dias 08:00 (nodo cron).",
+        "x": 320,
+        "y": 460,
+        "wires": []
+    },
+    {
+        "id": "a1b2c3d4e5f60333",
+        "type": "function",
+        "z": "d073c177d22e2d02",
+        "name": "Evaluador de Alertas",
+        "func": "// Recibe cada medicion (msg.measurement + msg.payload) y, si supera el umbral,\n// arma un mensaje de alerta para Telegram. Si no, no envia nada.\nconst CHAT_ID = env.get(\"TELEGRAM_CHAT_ID\");\nconst m = msg.measurement;\nconst p = msg.payload || {};\n\nif (p.encendido === false) { return null; }\n\nlet alertas = [];\nif (m === \"motor_horno\") {\n    if (p.temperatura > 184) alertas.push(\"Temperatura \" + Number(p.temperatura).toFixed(1) + \" C (max 184)\");\n} else if (m === \"motor_compresor\") {\n    if (p.temperatura > 85) alertas.push(\"Temperatura \" + Number(p.temperatura).toFixed(1) + \" C (max 85)\");\n} else if (m === \"motor_cinta\") {\n    if (p.velocidad > 1480) alertas.push(\"Velocidad \" + Number(p.velocidad).toFixed(0) + \" RPM (max 1480)\");\n    if (p.temperatura > 75) alertas.push(\"Temperatura \" + Number(p.temperatura).toFixed(1) + \" C (max 75)\");\n    if (p.corriente > 14) alertas.push(\"Corriente \" + Number(p.corriente).toFixed(1) + \" A (max 14)\");\n}\n\nif (alertas.length === 0) { return null; }\n\nconst texto = \"ALERTA Pulso i4.0\\n\" +\n    \"Equipo: \" + (p.equipo || m) + \"\\n\" +\n    \"ID: \" + (p.id_equipo || \"-\") + \"\\n\" +\n    \"Problemas:\\n- \" + alertas.join(\"\\n- \") + \"\\n\" +\n    new Date().toLocaleString(\"es-AR\");\n\nmsg.payload = { chatId: CHAT_ID, type: \"message\", content: texto };\nreturn msg;",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 460,
+        "y": 520,
+        "wires": [
+            [
+                "a1b2c3d4e5f60222"
+            ]
+        ]
+    },
+    {
+        "id": "a1b2c3d4e5f60444",
+        "type": "inject",
+        "z": "d073c177d22e2d02",
+        "name": "DEMO: Forzar dato fuera de umbral",
+        "props": [
+            {
+                "p": "payload"
+            },
+            {
+                "p": "measurement",
+                "v": "motor_horno",
+                "vt": "str"
+            }
+        ],
+        "repeat": "",
+        "crontab": "",
+        "once": false,
+        "onceDelay": 0.1,
+        "topic": "",
+        "payload": "{\"equipo\":\"HORNO\",\"id_equipo\":\"HORNO_01\",\"encendido\":true,\"temperatura\":200,\"presion\":1.3,\"oxigeno\":21,\"gas\":16,\"eficiencia\":97}",
+        "payloadType": "json",
+        "x": 150,
+        "y": 520,
+        "wires": [
+            [
+                "a1b2c3d4e5f60333"
+            ]
+        ]
+    },
+    {
+        "id": "a1b2c3d4e5f60222",
+        "type": "telegram sender",
+        "z": "d073c177d22e2d02",
+        "name": "Telegram",
+        "bot": "a1b2c3d4e5f60111",
+        "haserroroutput": false,
+        "outputs": 1,
+        "x": 760,
+        "y": 560,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "a1b2c3d4e5f60555",
+        "type": "inject",
+        "z": "d073c177d22e2d02",
+        "name": "Informe diario (cron 08:00)",
+        "props": [
+            {
+                "p": "payload"
+            }
+        ],
+        "repeat": "",
+        "crontab": "00 08 * * *",
+        "once": false,
+        "onceDelay": 0.1,
+        "topic": "",
+        "payload": "",
+        "payloadType": "date",
+        "x": 140,
+        "y": 620,
+        "wires": [
+            [
+                "a1b2c3d4e5f60777"
+            ]
+        ]
+    },
+    {
+        "id": "a1b2c3d4e5f60666",
+        "type": "inject",
+        "z": "d073c177d22e2d02",
+        "name": "DEMO: Enviar informe AHORA",
+        "props": [
+            {
+                "p": "payload"
+            }
+        ],
+        "repeat": "",
+        "crontab": "",
+        "once": false,
+        "onceDelay": 0.1,
+        "topic": "",
+        "payload": "",
+        "payloadType": "date",
+        "x": 150,
+        "y": 680,
+        "wires": [
+            [
+                "a1b2c3d4e5f60777"
+            ]
+        ]
+    },
+    {
+        "id": "a1b2c3d4e5f60777",
+        "type": "function",
+        "z": "d073c177d22e2d02",
+        "name": "Construir query 24h",
+        "func": "// Promedios de las ultimas 24h por equipo y variable\nmsg.query = `from(bucket: \"industrial\")\n  |> range(start: -24h)\n  |> filter(fn: (r) => r._measurement == \"motor_horno\" or r._measurement == \"motor_compresor\" or r._measurement == \"motor_cinta\")\n  |> filter(fn: (r) => r._field == \"temperatura\" or r._field == \"presion\" or r._field == \"eficiencia\" or r._field == \"corriente\" or r._field == \"vibracion\" or r._field == \"caudal\" or r._field == \"velocidad\" or r._field == \"unidades_transportadas\")\n  |> group(columns: [\"_measurement\", \"_field\"])\n  |> mean()`;\nreturn msg;",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 440,
+        "y": 650,
+        "wires": [
+            [
+                "a1b2c3d4e5f60888"
+            ]
+        ]
+    },
+    {
+        "id": "a1b2c3d4e5f60888",
+        "type": "influxdb in",
+        "z": "d073c177d22e2d02",
+        "influxdb": "4f8b596f81dea416",
+        "name": "Promedios 24h",
+        "query": "",
+        "rawOutput": false,
+        "precision": "",
+        "retentionPolicy": "",
+        "org": "pulso",
+        "x": 680,
+        "y": 650,
+        "wires": [
+            [
+                "a1b2c3d4e5f60999"
+            ]
+        ]
+    },
+    {
+        "id": "a1b2c3d4e5f60999",
+        "type": "function",
+        "z": "d073c177d22e2d02",
+        "name": "Armar informe",
+        "func": "// Convierte los promedios en un texto legible para Telegram\nconst CHAT_ID = env.get(\"TELEGRAM_CHAT_ID\");\nconst rows = Array.isArray(msg.payload) ? msg.payload : [];\nconst nombres = { motor_horno: \"HORNO\", motor_compresor: \"COMPRESOR\", motor_cinta: \"CINTA\" };\n\nconst data = {};\nrows.forEach(r => {\n    const m = r._measurement, f = r._field, v = r._value;\n    if (!data[m]) data[m] = {};\n    data[m][f] = v;\n});\n\nlet texto = \"INFORME Pulso i4.0 - ultimas 24 h (promedios)\\n\";\nObject.keys(nombres).forEach(m => {\n    texto += \"\\n\" + nombres[m] + \":\\n\";\n    const d = data[m];\n    if (!d) { texto += \"  sin datos\\n\"; return; }\n    Object.keys(d).forEach(f => {\n        texto += \"  - \" + f + \": \" + Number(d[f]).toFixed(2) + \"\\n\";\n    });\n});\ntexto += \"\\nGenerado: \" + new Date().toLocaleString(\"es-AR\");\n\nmsg.payload = { chatId: CHAT_ID, type: \"message\", content: texto };\nreturn msg;",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 900,
+        "y": 650,
+        "wires": [
+            [
+                "a1b2c3d4e5f60222"
+            ]
+        ]
+    },
+    {
+        "id": "3777a7fe6eb2496c",
+        "type": "global-config",
+        "env": [],
+        "modules": {
+            "node-red-contrib-influxdb": "0.7.0",
+            "node-red-node-email": "5.2.3",
+            "node-red-contrib-telegrambot": "17.4.16"
+        }
+    }
+]

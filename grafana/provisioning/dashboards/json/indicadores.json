@@ -1,0 +1,112 @@
+{
+  "annotations": { "list": [] },
+  "editable": true,
+  "fiscalYearStartMonth": 0,
+  "graphTooltip": 0,
+  "links": [],
+  "liveNow": false,
+  "refresh": "30s",
+  "schemaVersion": 39,
+  "tags": ["industria40", "indicadores"],
+  "templating": {
+    "list": [
+      {
+        "name": "ventana",
+        "label": "Ventana",
+        "type": "custom",
+        "query": "Hora : 1h, Turno : 8h, Dia : 1d, Semana : 7d",
+        "includeAll": false,
+        "multi": false,
+        "current": { "selected": true, "text": "Hora", "value": "1h" },
+        "options": [
+          { "selected": true,  "text": "Hora",   "value": "1h" },
+          { "selected": false, "text": "Turno",  "value": "8h" },
+          { "selected": false, "text": "Dia",    "value": "1d" },
+          { "selected": false, "text": "Semana", "value": "7d" }
+        ]
+      }
+    ]
+  },
+  "time": { "from": "now-24h", "to": "now" },
+  "timezone": "browser",
+  "title": "Indicadores (Hora/Turno/Dia/Semana)",
+  "uid": "indicadores",
+  "version": 1,
+  "panels": [
+    { "type": "row", "title": "CINTA TRANSPORTADORA", "gridPos": { "h": 1, "w": 24, "x": 0, "y": 0 }, "id": 100, "collapsed": false, "panels": [] },
+    {
+      "type": "timeseries",
+      "title": "CINTA - Disponibilidad (%) por $ventana",
+      "datasource": { "type": "influxdb", "uid": "pulso_influx" },
+      "gridPos": { "h": 8, "w": 8, "x": 0, "y": 1 },
+      "id": 1,
+      "fieldConfig": { "defaults": { "unit": "percent", "min": 0, "max": 100, "custom": { "drawStyle": "bars", "fillOpacity": 60, "lineWidth": 1 } }, "overrides": [] },
+      "targets": [ { "refId": "A", "datasource": { "type": "influxdb", "uid": "pulso_influx" }, "query": "from(bucket: \"industrial\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"motor_cinta\" and r._field == \"encendido\")\n  |> map(fn: (r) => ({r with _value: if r._value then 1.0 else 0.0}))\n  |> aggregateWindow(every: ${ventana}, fn: mean, createEmpty: false)\n  |> map(fn: (r) => ({r with _value: r._value * 100.0}))" } ]
+    },
+    {
+      "type": "timeseries",
+      "title": "CINTA - Unidades transportadas (suma) por $ventana",
+      "datasource": { "type": "influxdb", "uid": "pulso_influx" },
+      "gridPos": { "h": 8, "w": 8, "x": 8, "y": 1 },
+      "id": 2,
+      "fieldConfig": { "defaults": { "unit": "short", "custom": { "drawStyle": "bars", "fillOpacity": 60, "lineWidth": 1 } }, "overrides": [] },
+      "targets": [ { "refId": "A", "datasource": { "type": "influxdb", "uid": "pulso_influx" }, "query": "from(bucket: \"industrial\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"motor_cinta\" and r._field == \"unidades_transportadas\")\n  |> aggregateWindow(every: ${ventana}, fn: sum, createEmpty: false)" } ]
+    },
+    {
+      "type": "timeseries",
+      "title": "CINTA - Indice A x P (proxy OEE %) por $ventana",
+      "datasource": { "type": "influxdb", "uid": "pulso_influx" },
+      "gridPos": { "h": 8, "w": 8, "x": 16, "y": 1 },
+      "id": 3,
+      "fieldConfig": { "defaults": { "unit": "percent", "min": 0, "max": 100, "custom": { "drawStyle": "bars", "fillOpacity": 60, "lineWidth": 1 } }, "overrides": [] },
+      "targets": [ { "refId": "A", "datasource": { "type": "influxdb", "uid": "pulso_influx" }, "query": "A = from(bucket: \"industrial\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"motor_cinta\" and r._field == \"encendido\")\n  |> map(fn: (r) => ({r with _value: if r._value then 1.0 else 0.0}))\n  |> aggregateWindow(every: ${ventana}, fn: mean, createEmpty: false)\n  |> map(fn: (r) => ({_time: r._time, _field: \"A\", _value: r._value}))\nP = from(bucket: \"industrial\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"motor_cinta\" and r._field == \"velocidad\")\n  |> aggregateWindow(every: ${ventana}, fn: mean, createEmpty: false)\n  |> map(fn: (r) => ({_time: r._time, _field: \"P\", _value: r._value / 1500.0}))\nunion(tables: [A, P])\n  |> pivot(rowKey: [\"_time\"], columnKey: [\"_field\"], valueColumn: \"_value\")\n  |> map(fn: (r) => ({_time: r._time, _value: r.A * r.P * 100.0, _field: \"OEE_AxP\"}))" } ]
+    },
+    { "type": "row", "title": "HORNO", "gridPos": { "h": 1, "w": 24, "x": 0, "y": 9 }, "id": 101, "collapsed": false, "panels": [] },
+    {
+      "type": "timeseries",
+      "title": "HORNO - Disponibilidad (%) por $ventana",
+      "datasource": { "type": "influxdb", "uid": "pulso_influx" },
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 10 },
+      "id": 4,
+      "fieldConfig": { "defaults": { "unit": "percent", "min": 0, "max": 100, "custom": { "drawStyle": "bars", "fillOpacity": 60, "lineWidth": 1 } }, "overrides": [] },
+      "targets": [ { "refId": "A", "datasource": { "type": "influxdb", "uid": "pulso_influx" }, "query": "from(bucket: \"industrial\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"motor_horno\" and r._field == \"encendido\")\n  |> map(fn: (r) => ({r with _value: if r._value then 1.0 else 0.0}))\n  |> aggregateWindow(every: ${ventana}, fn: mean, createEmpty: false)\n  |> map(fn: (r) => ({r with _value: r._value * 100.0}))" } ]
+    },
+    {
+      "type": "timeseries",
+      "title": "HORNO - Eficiencia media (%) por $ventana",
+      "datasource": { "type": "influxdb", "uid": "pulso_influx" },
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 10 },
+      "id": 5,
+      "fieldConfig": { "defaults": { "unit": "percent", "min": 0, "max": 100, "custom": { "drawStyle": "bars", "fillOpacity": 60, "lineWidth": 1 } }, "overrides": [] },
+      "targets": [ { "refId": "A", "datasource": { "type": "influxdb", "uid": "pulso_influx" }, "query": "from(bucket: \"industrial\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"motor_horno\" and r._field == \"eficiencia\")\n  |> aggregateWindow(every: ${ventana}, fn: mean, createEmpty: false)" } ]
+    },
+    { "type": "row", "title": "COMPRESOR", "gridPos": { "h": 1, "w": 24, "x": 0, "y": 18 }, "id": 102, "collapsed": false, "panels": [] },
+    {
+      "type": "timeseries",
+      "title": "COMPRESOR - Disponibilidad (%) por $ventana",
+      "datasource": { "type": "influxdb", "uid": "pulso_influx" },
+      "gridPos": { "h": 8, "w": 8, "x": 0, "y": 19 },
+      "id": 6,
+      "fieldConfig": { "defaults": { "unit": "percent", "min": 0, "max": 100, "custom": { "drawStyle": "bars", "fillOpacity": 60, "lineWidth": 1 } }, "overrides": [] },
+      "targets": [ { "refId": "A", "datasource": { "type": "influxdb", "uid": "pulso_influx" }, "query": "from(bucket: \"industrial\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"motor_compresor\" and r._field == \"encendido\")\n  |> map(fn: (r) => ({r with _value: if r._value then 1.0 else 0.0}))\n  |> aggregateWindow(every: ${ventana}, fn: mean, createEmpty: false)\n  |> map(fn: (r) => ({r with _value: r._value * 100.0}))" } ]
+    },
+    {
+      "type": "timeseries",
+      "title": "COMPRESOR - Caudal medio por $ventana",
+      "datasource": { "type": "influxdb", "uid": "pulso_influx" },
+      "gridPos": { "h": 8, "w": 8, "x": 8, "y": 19 },
+      "id": 7,
+      "fieldConfig": { "defaults": { "unit": "short", "custom": { "drawStyle": "bars", "fillOpacity": 60, "lineWidth": 1 } }, "overrides": [] },
+      "targets": [ { "refId": "A", "datasource": { "type": "influxdb", "uid": "pulso_influx" }, "query": "from(bucket: \"industrial\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"motor_compresor\" and r._field == \"caudal\")\n  |> aggregateWindow(every: ${ventana}, fn: mean, createEmpty: false)" } ]
+    },
+    {
+      "type": "timeseries",
+      "title": "COMPRESOR - Vibracion media (mm/s) por $ventana",
+      "datasource": { "type": "influxdb", "uid": "pulso_influx" },
+      "gridPos": { "h": 8, "w": 8, "x": 16, "y": 19 },
+      "id": 8,
+      "fieldConfig": { "defaults": { "unit": "short", "custom": { "drawStyle": "bars", "fillOpacity": 60, "lineWidth": 1 } }, "overrides": [] },
+      "targets": [ { "refId": "A", "datasource": { "type": "influxdb", "uid": "pulso_influx" }, "query": "from(bucket: \"industrial\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"motor_compresor\" and r._field == \"vibracion\")\n  |> aggregateWindow(every: ${ventana}, fn: mean, createEmpty: false)" } ]
+    }
+  ]
+}

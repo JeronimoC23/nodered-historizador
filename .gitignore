@@ -4,3 +4,24 @@ node-red/data/.config.*.json
 node-red/data/lib/
 node-red/data/node_modules/
 node-red/data/.sessions.json
+
+# Backups y archivos generados
+*.backup
+node-red/data/*.backup
+node-red/data/.config.*.backup
+node-red/data/flows.json.pre-cleanup*
+
+# Variables de entorno / secretos
+.env
+.env.local
+.env*.local
+
+# Salida del generador de documentacion
+docs/.build-pulso.md
+Pulso i4.0 - Documentacion.docx
+
+# Herramientas / editores
+.vscode/
+.idea/
+.DS_Store
+*.swp

@@ -1,0 +1,4 @@
+flowchart LR
+    NR["Node-RED<br/>(captura)"] -->|escribe| IDB["InfluxDB v2<br/>(historiza)"]
+    IDB -->|lee| GRA["Grafana<br/>(visualiza)"]
+    NR -->|alertas / reporte| TG["Telegram<br/>(al celular del responsable)"]

@@ -1,0 +1,89 @@
+services:
+  # ----------------------------------------------------------------------
+  # Base de datos de series temporales (local).
+  # Se inicializa sola con org "pulso", bucket "industrial" y un token fijo
+  # conocido (el mismo que usan Node-RED y Grafana). Valores de DESARROLLO
+  # LOCAL: cambialos antes de exponer el stack fuera de tu maquina.
+  # ----------------------------------------------------------------------
+  influxdb:
+    image: influxdb:2.7
+    container_name: pulso-influxdb
+    restart: unless-stopped
+    ports:
+      - "8086:8086"
+    environment:
+      DOCKER_INFLUXDB_INIT_MODE: "setup"
+      DOCKER_INFLUXDB_INIT_USERNAME: "admin"
+      DOCKER_INFLUXDB_INIT_PASSWORD: "pulso-dev-password"
+      DOCKER_INFLUXDB_INIT_ORG: "pulso"
+      DOCKER_INFLUXDB_INIT_BUCKET: "industrial"
+      DOCKER_INFLUXDB_INIT_ADMIN_TOKEN: "pulso-dev-token"
+      DOCKER_INFLUXDB_INIT_RETENTION: "0s"
+      TZ: "America/Argentina/Buenos_Aires"
+    volumes:
+      - influx-data:/var/lib/influxdb2
+      - influx-config:/etc/influxdb2
+    # Marca el contenedor como "healthy" recien cuando la base responde.
+    # Asi node-red y grafana esperan a que este lista antes de arrancar.
+    healthcheck:
+      test: ["CMD", "influx", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 20s
+    networks:
+      - pulso-net
+
+  # ----------------------------------------------------------------------
+  # Node-RED: corre el flow de adquisicion (HORNO, COMPRESOR, CINTA, ALERTAS).
+  # Puerto 1881 en el host para no chocar con una instancia local en 1880.
+  # ----------------------------------------------------------------------
+  node-red:
+    build: ./node-red
+    container_name: pulso-nodered
+    restart: unless-stopped
+    ports:
+      - "1881:1880"
+    environment:
+      FLOWS: "flows.json"
+      TZ: "America/Argentina/Buenos_Aires"
+    volumes:
+      - ./node-red/data:/data
+    depends_on:
+      influxdb:
+        condition: service_healthy
+    networks:
+      - pulso-net
+
+  # ----------------------------------------------------------------------
+  # Grafana. Ya viene con el datasource de InfluxDB provisionado
+  # (apunta a http://influxdb:8086, org pulso, bucket industrial).
+  # ----------------------------------------------------------------------
+  grafana:
+    image: grafana/grafana:11.2.0
+    container_name: pulso-grafana
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    environment:
+      GF_SECURITY_ADMIN_USER: "admin"
+      GF_SECURITY_ADMIN_PASSWORD: "admin"
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      TZ: "America/Argentina/Buenos_Aires"
+    volumes:
+      - grafana-data:/var/lib/grafana
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+    depends_on:
+      influxdb:
+        condition: service_healthy
+    networks:
+      - pulso-net
+
+volumes:
+  influx-data:
+  influx-config:
+  grafana-data:
+
+networks:
+  pulso-net:
+    driver: bridge
