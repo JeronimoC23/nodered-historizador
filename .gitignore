@@ -1,0 +1,6 @@
+# Datos de runtime de Node-RED (no versionar)
+.config.*.json
+node-red/data/.config.*.json
+node-red/data/lib/
+node-red/data/node_modules/
+node-red/data/.sessions.json
